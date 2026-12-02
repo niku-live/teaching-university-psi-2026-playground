@@ -28,9 +28,9 @@ public class StudySpotDbContext(DbContextOptions<StudySpotDbContext> options) : 
     }
 
     // The same configuration for the application and the `dotnet ef` tool.
-    public static void Configure(DbContextOptionsBuilder options, string connectionString) =>
+    public static void Configure(DbContextOptionsBuilder options, string connectionString, int commandTimeoutSeconds = 30) =>
         options
-            .UseSqlite(connectionString)
+            .UseSqlite(connectionString, sqlite => sqlite.CommandTimeout(commandTimeoutSeconds))
             // Runs after migrations are applied (by Migrate or `dotnet ef database update`),
             // every time - so it has to check whether the data is already there.
             .UseSeeding((context, _) =>
