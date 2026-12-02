@@ -48,9 +48,10 @@
   </Target>
 
   <Target Name="PublishRunWebpack" AfterTargets="ComputeFilesToPublish">
-    <!-- As part of publishing, ensure the JS resources are freshly built in production mode -->
-    <Exec WorkingDirectory="$(SpaRoot)" Command="npm install" />
-    <Exec WorkingDirectory="$(SpaRoot)" Command="npm run build" />
+    <!-- As part of publishing, ensure the JS resources are freshly built in production mode.
+         The Dockerfile builds the client in its own Node.js stage and passes SkipClientBuild=true. -->
+    <Exec WorkingDirectory="$(SpaRoot)" Command="npm install" Condition=" '$(SkipClientBuild)' != 'true' " />
+    <Exec WorkingDirectory="$(SpaRoot)" Command="npm run build" Condition=" '$(SkipClientBuild)' != 'true' " />
 
     <!-- Include the newly-built files in the publish output -->
     <ItemGroup>
