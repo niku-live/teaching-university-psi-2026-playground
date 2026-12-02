@@ -26,7 +26,7 @@ dotnet test --solution CoolApp.sln
 dotnet test --solution CoolApp.sln --filter-class "*DatabaseOptionsTests"   # one test class only
 ```
 
-The test counts: 37 before, 40 after part 1, 43 after part 2, 46 after part 3 (any 2 of the 3 parts give 43).
+The test counts: 37 before, +3 for part 1, +4 for part 2, +3 for part 3, so 47 with all three.
 
 # Stage 1 - Know How It Starts
 
@@ -135,8 +135,15 @@ Register the checks in `Program.cs` (after `AddExceptionHandler`). The tag says 
 
 ```csharp
 builder.Services.AddHealthChecks()
-    .AddDbContextCheck<StudySpotDbContext>(tags: ["ready"]);
+    .AddDbContextCheck<StudySpotDbContext>(tags: ["ready"],
+        customTestQuery: async (db, cancellationToken) =>
+        {
+            await db.StudySessions.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
+            return true;
+        });
 ```
+
+Why the `customTestQuery`? By default the check only asks whether the database can be *connected to*. An empty or outdated database file connects fine, and then every request fails with `no such table`. Reading one session, with every mapped column, proves the schema is there too: a missing table or column throws, and the check reports `Unhealthy`. "Ready" should mean "can do its job", not "can open a file".
 
 Map the two endpoints (before `MapControllerRoute`):
 
@@ -147,7 +154,7 @@ app.MapHealthChecks("/health/live", new() { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new() { Predicate = check => check.Tags.Contains("ready") });
 ```
 
-**The test** (`CoolApp.Api.Tests.XUnit/Integration/HealthCheckTests.cs`): with the test database both answer `200 Healthy`. With a database file in a folder that doesn't exist, the application is live but not ready:
+**The test** (`CoolApp.Api.Tests.XUnit/Integration/HealthCheckTests.cs`): with the test database both answer `200 Healthy`. With a database file in a folder that doesn't exist, the application is live but not ready. An empty database file (no tables) is not ready either:
 
 ```csharp
 var live = await client.GetAsync("/health/live", Cancellation);

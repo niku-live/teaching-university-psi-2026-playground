@@ -37,4 +37,26 @@ public class HealthCheckTests(StudySpotApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, live.StatusCode);
         Assert.Equal(HttpStatusCode.ServiceUnavailable, ready.StatusCode);
     }
+    [Fact]
+    public async Task Health_DatabaseWithoutTables_NotReady()
+    {
+        // An empty file is a valid, empty SQLite database: connecting to it works, but there is
+        // no StudySessions table, so every request would fail. The app must not say it is ready.
+        var empty = Path.Combine(Path.GetTempPath(), $"studyspot-empty-{Guid.NewGuid()}.db");
+        await File.WriteAllBytesAsync(empty, [], Cancellation);
+        try
+        {
+            using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
+                .UseEnvironment("Production")
+                .UseSetting("ConnectionStrings:StudySpot", $"Data Source={empty};Pooling=False"));
+
+            var ready = await app.CreateClient().GetAsync("/health/ready", Cancellation);
+
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, ready.StatusCode);
+        }
+        finally
+        {
+            File.Delete(empty);
+        }
+    }
 }
