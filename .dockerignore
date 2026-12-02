@@ -1,0 +1,23 @@
+# Not sent to the builder: build outputs of the host (which may even be for another OS),
+# downloaded packages, local settings and databases, and anything that must not end up in an image
+**/bin/
+**/obj/
+**/node_modules/
+**/build/
+**/TestResults/
+**/coverage/
+**/*.db
+**/*.db-shm
+**/*.db-wal
+**/*.user
+**/.vs/
+**/.vscode/
+**/.idea/
+**/.DS_Store
+**/.env
+**/secrets.json
+.git
+.github
+# Test code is not part of the application
+CoolApp.Api.Tests.*/
+CoolApp.Client/tests/

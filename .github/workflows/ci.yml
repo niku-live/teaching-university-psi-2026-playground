@@ -1,0 +1,52 @@
+# Continuous integration: every push to main and every pull request is built and tested
+# on a clean machine, so "it works on my machine" is checked by someone else's machine.
+# The result shows up on the pull request, next to the code review.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  # The API and its tests. The analyzers in Directory.Build.props turn warnings into
+  # errors, so the build step also checks the coding standard.
+  backend:
+    runs-on: ubuntu-latest
+    # Killed after 10 minutes instead of the default 6 hours, if anything hangs
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # A Debug build runs `npm install` for the client by itself (DebugEnsureNodeEnv in the
+      # API project), so Node.js is needed here too
+      - name: Build
+        run: dotnet build CoolApp.sln
+      - name: Test
+        run: dotnet test --solution CoolApp.sln --no-build
+
+  # The React client: its Jest tests, and a production build (the one `dotnet publish` makes)
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: CoolApp.Client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          # Reuses downloaded packages between runs, keyed by package-lock.json
+          cache: npm
+          cache-dependency-path: CoolApp.Client/package-lock.json
+      # `npm ci`, not `npm install`: installs exactly what package-lock.json says, and fails
+      # if package.json and package-lock.json disagree
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

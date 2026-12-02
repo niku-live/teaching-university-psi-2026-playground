@@ -1,9 +1,11 @@
 using CoolApp.Caching;
+using CoolApp.Configuration;
 using CoolApp.Data;
 using CoolApp.ExceptionHandling;
 using CoolApp.Repositories;
 using CoolApp.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -31,8 +33,16 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddDbContext<StudySpotDbContext>((services, options) =>
     StudySpotDbContext.Configure(options,
         services.GetRequiredService<IConfiguration>().GetConnectionString("StudySpot")
-            ?? throw new InvalidOperationException("Connection string 'StudySpot' is missing")));
+            ?? throw new InvalidOperationException("Connection string 'StudySpot' is missing"),
+        services.GetRequiredService<IOptions<DatabaseOptions>>().Value.CommandTimeoutSeconds));
 builder.Services.AddScoped<IStudySessionRepository, EfStudySessionRepository>();
+
+// Typed options. ValidateOnStart: invalid configuration stops the application when it
+// starts, with every problem listed, instead of failing the first request that reads it.
+builder.Services.AddOptions<DatabaseOptions>()
+    .Bind(builder.Configuration.GetSection(DatabaseOptions.Section))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
 
 // The generic cache, registered once for every type argument (an "open generic"): whoever
 // asks for ICache<int, StudySession?> - or any other ICache<TKey, TValue> - gets an
@@ -50,13 +60,19 @@ builder.Services.AddScoped<IStudySessionService, CachedStudySessionService>();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<StudySessionConflictExceptionHandler>();
 
+// Health checks: "ready" lists what the application needs to serve requests - here, the
+// database (AddDbContextCheck asks the DbContext whether it can connect).
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<StudySpotDbContext>(tags: ["ready"]);
+
 var app = builder.Build();
 
 // Create or upgrade the database to the latest migration (UseSeeding then adds the sample
-// sessions). Convenient during development only: in production, several instances
-// starting at once would all try to migrate. A DbContext is scoped, so it has to come
+// sessions). Turned on by configuration (Database:MigrateOnStartup), not by the environment
+// name: appsettings.Development.json turns it on for your machine, and a container can
+// turn it on with an environment variable. A DbContext is scoped, so it has to come
 // from a scope - there is no request (and so no request scope) while the app starts.
-if (app.Environment.IsDevelopment())
+if (app.Services.GetRequiredService<IOptions<DatabaseOptions>>().Value.MigrateOnStartup)
 {
     using var scope = app.Services.CreateScope();
     await scope.ServiceProvider.GetRequiredService<StudySpotDbContext>().Database.MigrateAsync();
@@ -81,6 +97,12 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
 
+
+// Live: the process runs and answers. It runs no checks, so a slow database can't make it
+// fail (a platform restarts a container whose live check fails - restarting won't fix the database).
+app.MapHealthChecks("/health/live", new() { Predicate = _ => false });
+// Ready: the application can do its job, so it may be sent traffic.
+app.MapHealthChecks("/health/ready", new() { Predicate = check => check.Tags.Contains("ready") });
 
 app.MapControllerRoute(
     name: "default",
