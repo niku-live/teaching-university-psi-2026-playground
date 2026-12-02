@@ -424,4 +424,4 @@ Ask about each request your page sends: what does the person see while waiting, 
 
 Update `ROADMAP.md` and `README.md`'s "Current Examples". Still open: end-to-end tests with Playwright, which run the React app in a real browser against the running API. They would check the same flows as steps 1-7 without mocking `fetch`.
 
-See [WALKTHROUGHS.md](WALKTHROUGHS.md) for later lectures' walkthroughs as they're added.
+Next: [WALKTHROUGH-13.md](WALKTHROUGH-13.md) (configuration, health checks, CI and a container). See [WALKTHROUGHS.md](WALKTHROUGHS.md) for all walkthroughs.

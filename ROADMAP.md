@@ -40,6 +40,8 @@ Also from Lecture 10 (theory 09, software construction): `Directory.Build.props`
 
 From Lecture 11 (theory 10, UI/UX): the sessions page shows all four states of every request (waiting, slow, failed, done), explains each failure by its cause, moves the focus to the field to fix, confirms a new session and explains an empty list. Each of the seven fixes is independent and has its own test file in `CoolApp.Client/tests/ux/`. Still open from the theory lecture's team task: count one metric from what users do (for example, the share of created sessions that get rated).
 
+From Lecture 13 (theory 12, deployment): typed `DatabaseOptions` validated on start, `/health/live` and `/health/ready`, GitHub Actions CI, and a container image with compose and a smoke test. Not deployed anywhere public: hosting stays a non-goal for this shared demo.
+
 ## Final - matches Lab Assignment #3 (lectures 11-14)
 
 Features:
@@ -48,9 +50,9 @@ Features:
 - [ ] Session ratings, so good hosts stand out (early building block landed: a `Rating` value type + a per-session `HostRating`, `PUT /api/studysessions/{id}/rating` - still missing who's allowed to rate, preventing duplicate ratings, and rolling ratings up across a host's sessions)
 
 Requirement coverage still needed:
-- [ ] Entity Framework migrations, run automatically (started in Lecture 09: migrations exist and run on startup in Development; production needs its own step)
+- [ ] Entity Framework migrations, run automatically (started in Lecture 09: migrations exist; since Lecture 13 they run on startup wherever `Database:MigrateOnStartup` is on - Development and the single container - while several instances would still need their own step)
 - [ ] Unit and integration test coverage of at least 80%
-- [ ] A CI pipeline gating pull requests (tests + at least one extra gate)
+- [x] A CI pipeline gating pull requests (tests + at least one extra gate) - Lecture 13: `.github/workflows/ci.yml` (backend build with analyzers as errors + tests, client tests + production build) and `container.yml` (image smoke test). Making the checks required is a repository setting, see WALKTHROUGH-13
 - [ ] Live metrics/monitoring (OpenTelemetry or similar)
 
 ## Future Ideas (not yet scheduled to a phase)

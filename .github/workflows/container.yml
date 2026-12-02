@@ -1,0 +1,18 @@
+# Builds the container image, starts it and checks that it starts up and answers
+# (smoke-test.sh). Kept apart from ci.yml, so a project without Docker can copy ci.yml alone.
+name: Container
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image, start it and check that it starts up
+        # bash explicitly: works even if the executable bit gets lost (e.g. committed from Windows)
+        run: bash ./smoke-test.sh

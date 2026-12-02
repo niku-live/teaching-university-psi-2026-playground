@@ -1,0 +1,22 @@
+# StudySpot in a container, configured by environment variables:
+#   docker compose up --build --detach     build the image and start it in the background
+#   docker compose logs api                what the application logged
+#   docker compose down -v                 stop it and delete the data (-v removes the volume)
+services:
+  api:
+    build: .
+    image: studyspot-api
+    environment:
+      # `__` stands for `:` - the same keys as in appsettings.json, set from outside the image.
+      # The database file is in the volume below, not inside the container.
+      ConnectionStrings__StudySpot: "Data Source=/data/studyspot.db"
+      # One container, so it may create and upgrade its own database when it starts (Part 1)
+      Database__MigrateOnStartup: "true"
+    ports:
+      # host:container. 8080 on the host, unless API_PORT says otherwise
+      - "${API_PORT:-8080}:8080"
+    volumes:
+      - db-data:/data
+
+volumes:
+  db-data:
