@@ -5,7 +5,11 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-port="${API_PORT:-8080}"
+# Its own Compose project and port: `docker compose down -v` at the end then removes only
+# this test's container and volume, never the app (and data) you started yourself with
+# `docker compose up` on port 8080
+export COMPOSE_PROJECT_NAME="studyspot-smoke-$$"
+port="${API_PORT:-8099}"
 export API_PORT="$port"
 
 cleanup() {

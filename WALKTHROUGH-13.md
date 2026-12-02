@@ -339,7 +339,7 @@ volumes:
   db-data:
 ```
 
-`smoke-test.sh` builds and starts it, waits for `/health/ready` (part 2), sends one real request through the database, checks that the React page is served, and removes everything again. `.github/workflows/container.yml` runs it on every pull request, which makes it one more gate for part 4.
+`smoke-test.sh` builds and starts it, waits for `/health/ready` (part 2), sends one real request through the database, checks that the React page is served, and removes everything again. It runs as its own Compose project on port 8099, so its cleanup (`docker compose down -v`) never touches an app, or the data, you started yourself with `docker compose up`. `.github/workflows/container.yml` runs it on every pull request, which makes it one more gate for part 4.
 
 **Try it.**
 
