@@ -60,6 +60,11 @@ builder.Services.AddScoped<IStudySessionService, CachedStudySessionService>();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<StudySessionConflictExceptionHandler>();
 
+// Health checks: "ready" lists what the application needs to serve requests - here, the
+// database (AddDbContextCheck asks the DbContext whether it can connect).
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<StudySpotDbContext>(tags: ["ready"]);
+
 var app = builder.Build();
 
 // Create or upgrade the database to the latest migration (UseSeeding then adds the sample
@@ -92,6 +97,12 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
 
+
+// Live: the process runs and answers. It runs no checks, so a slow database can't make it
+// fail (a platform restarts a container whose live check fails - restarting won't fix the database).
+app.MapHealthChecks("/health/live", new() { Predicate = _ => false });
+// Ready: the application can do its job, so it may be sent traffic.
+app.MapHealthChecks("/health/ready", new() { Predicate = check => check.Tags.Contains("ready") });
 
 app.MapControllerRoute(
     name: "default",
