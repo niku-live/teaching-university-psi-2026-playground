@@ -61,9 +61,16 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<StudySessionConflictExceptionHandler>();
 
 // Health checks: "ready" lists what the application needs to serve requests - here, the
-// database (AddDbContextCheck asks the DbContext whether it can connect).
+// database. Being able to connect is not enough: an empty or outdated database file connects
+// fine and then fails every request. So the check reads one session, with every mapped
+// column - a missing table or column throws, and the check reports Unhealthy.
 builder.Services.AddHealthChecks()
-    .AddDbContextCheck<StudySpotDbContext>(tags: ["ready"]);
+    .AddDbContextCheck<StudySpotDbContext>(tags: ["ready"],
+        customTestQuery: async (db, cancellationToken) =>
+        {
+            await db.StudySessions.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
+            return true;
+        });
 
 var app = builder.Build();
 

@@ -21,9 +21,10 @@ trap 'cleanup $?' EXIT
 
 docker compose up --build --detach
 
-# Running is not the same as ready: wait for the readiness check (Part 2)
+# Running is not the same as ready: wait for the readiness check (Part 2). --max-time on
+# every request: a server that accepts the connection but never answers must not hang the script.
 for attempt in $(seq 1 30); do
-    if curl --fail --silent "http://localhost:$port/health/ready" > /dev/null; then
+    if curl --fail --silent --max-time 5 "http://localhost:$port/health/ready" > /dev/null; then
         break
     fi
     if [ "$attempt" = 30 ]; then
@@ -34,7 +35,7 @@ for attempt in $(seq 1 30); do
 done
 
 # One real request that goes through the database, and the React page
-curl --fail --silent --show-error "http://localhost:$port/api/studysessions"
+curl --fail --silent --show-error --max-time 10 "http://localhost:$port/api/studysessions"
 echo
-curl --fail --silent --show-error "http://localhost:$port/" | grep --quiet '<div id="root">'
+curl --fail --silent --show-error --max-time 10 "http://localhost:$port/" | grep --quiet '<div id="root">'
 echo "Smoke test passed"
