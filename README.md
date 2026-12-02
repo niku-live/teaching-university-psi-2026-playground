@@ -86,6 +86,13 @@ npm run test:coverage
 npm run build
 ```
 
+Or run the whole application in a container (needs Docker; see WALKTHROUGH-13):
+
+```pwsh
+docker compose up --build --detach   # then open http://localhost:8080
+docker compose down -v
+```
+
 ## Project Map
 
 | Path | Purpose |
@@ -100,7 +107,8 @@ npm run build
 | `CoolApp.Api/Caching/` | The generic `ICache<TKey, TValue>` and its thread-safe `InMemoryCache<TKey, TValue>` on a `ConcurrentDictionary` (Lecture 10) |
 | `CoolApp.Api/Repositories/` | `IStudySessionRepository` and its two implementations: `EfStudySessionRepository` (the app, SQLite via Entity Framework Core) and `InMemoryStudySessionRepository` (the unit tests) |
 | `CoolApp.Api/Data/` | `StudySpotDbContext`: the Entity Framework model, its configuration and the sample data |
-| `CoolApp.Api/Migrations/` | Entity Framework migrations, generated with `dotnet ef migrations add` and applied on startup in Development |
+| `CoolApp.Api/Migrations/` | Entity Framework migrations, generated with `dotnet ef migrations add` and applied on startup when `Database:MigrateOnStartup` is on (Development, the container) |
+| `CoolApp.Api/Configuration/` | `DatabaseOptions`: typed configuration, validated when the app starts (Lecture 13) |
 | `CoolApp.Api/Exceptions/`, `CoolApp.Api/ExceptionHandling/` | `StudySessionConflictException` and the `IExceptionHandler` that turns it into a `409 Conflict` for every endpoint |
 | `CoolApp.Api.Tests.XUnit/` | xUnit v3 tests for the API: `Unit/` (service, `Rating`, a copying fake repository, the controller with an NSubstitute service) and `Integration/` (the real API via `WebApplicationFactory`, with its own SQLite database file) - run with `dotnet test` from the root |
 | `CoolApp.Api.Tests.NUnit/`, `CoolApp.Api.Tests.MSTest/` | The same tests written with NUnit and with MSTest, to compare the three frameworks side by side. They are not in `CoolApp.sln`, so run them by name: `dotnet test --project CoolApp.Api.Tests.NUnit` |
@@ -115,6 +123,8 @@ npm run build
 | `CoolApp.Api/appsettings*.json` | Backend configuration |
 | `CoolApp.Api/Properties/launchSettings.json` | Local development profiles and URLs |
 | `CoolApp.Api/CoolApp.http` | REST Client requests for testing the API (see [File Formats & Tools](https://github.com/niku-live/teaching-university-psi-2026#http-request-files-http) in the course repo) |
+| `.github/workflows/` | GitHub Actions: `ci.yml` (build and tests on every pull request) and `container.yml` (the image smoke test) - Lecture 13 |
+| `Dockerfile`, `.dockerignore`, `compose.yaml`, `smoke-test.sh` | The container image, how to run it with its configuration and a volume, and a script that checks it really starts (Lecture 13) |
 | `docs/definition-of-done.md` | Shared checklist for when a change counts as finished |
 | `.github/pull_request_template.md` | Checklist every pull request starts from |
 | `CONTRIBUTING.md` | Branch naming, formatting, and the pull request process |
@@ -153,5 +163,9 @@ npm run build
 - Request and response DTOs (`CoolApp.Api/Dtos/`): the controller takes `CreateStudySessionDto`/`UpdateStudySessionDto` and returns `StudySessionDto`, so the EF entity is no longer the API contract and a client can't over-post fields like `version`
 - A generic `ICache<TKey, TValue>` with a thread-safe `InMemoryCache<TKey, TValue>` on a `ConcurrentDictionary`, registered once as an open generic singleton and shared by every request through `CachedStudySessionService`, a decorator around the service whose generic `ChangeThenForgetAsync<TResult>` method invalidates the cache after every change
 - Optional mutation testing with Stryker.NET (`dotnet stryker`, a local tool)
+- Typed configuration that fails fast (Lecture 13): `DatabaseOptions` (`Database:MigrateOnStartup`, `Database:CommandTimeoutSeconds`) bound from configuration and validated with `ValidateOnStart`, so a bad setting stops the app at startup - see WALKTHROUGH-13
+- Health checks: `/health/live` (the process answers) and `/health/ready` (the database can be reached), for Docker, hosting platforms and smoke tests
+- Continuous integration: `.github/workflows/ci.yml` builds and tests the API and the client on every pull request, and `container.yml` builds the image and runs `smoke-test.sh`
+- A container image: a three-stage `Dockerfile` (Node.js for the client, the .NET SDK for the API, the ASP.NET runtime for the image) and `compose.yaml`, configured by environment variables, with SQLite in a volume (`docker compose up --build`)
 
 The repository will change throughout the semester. Use Git history to compare lecture stages and understand why each change was introduced.

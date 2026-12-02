@@ -15,6 +15,8 @@ Step-by-step, copy-pasteable instructions for turning your own team's project in
 
 - [WALKTHROUGH-11.md](WALKTHROUGH-11.md) - UI/UX in Practice: Seven Small Fixes to One Page (Lecture 11, optional reading): apply the UI/UX theory lecture to the React sessions page, one independent step at a time - four loading states, no silent failures when offline or when a rating fails, one error message per cause, focus on the first field to fix, a clear ending after a create, and an empty list that offers the next step - each proven by a Jest test that fails before the fix. Optionally, measure the page with Lighthouse and the Core Web Vitals.
 
+- [WALKTHROUGH-13.md](WALKTHROUGH-13.md) - Ready to Deploy: Configuration, Health Checks, CI and a Container (Lecture 13, self-study, no live lecture): bind settings to a typed options class validated when the app starts, add live and ready health checks, see which configuration source wins (optional) - then build and test every pull request with GitHub Actions, and run the app in a container with compose and a smoke test (optional).
+
 From Lecture 08 on, the API lives in `CoolApp.Api/` and the React app in `CoolApp.Client/`, with the test projects next to them; earlier walkthroughs describe paths from before that split, when the project sat at the repository root and the React app in `ClientApp/`.
 
 These are separate from [README.md](README.md) and [ROADMAP.md](ROADMAP.md), which describe *this* repository's own product decisions (StudySpot) - the walkthroughs are reusable instructions meant for **your own team's project**, without the StudySpot theming.
